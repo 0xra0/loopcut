@@ -19,10 +19,11 @@ SCHEMAS = [
         "name": "studio_guide", "title": "Exploring 3D studio tools",
         "description": ("Discover advanced Blender operations for sculpting, retopology, UVs, baking, "
                         "rigging, character animation, references and game exports, and read staged build "
-                        "playbooks with acceptance checks. Call with no fields for the command groups, "
-                        "toolset for commands in one group, command for its exact parameters, or playbook "
-                        "for a workflow. Then call studio_action."),
+                        "playbooks with acceptance checks. Call with task for concise task-sized menus "
+                        "('modeling', 'sculpting', 'uv', 'export'), toolset for commands in one group, "
+                        "command for its exact parameters, or playbook for a workflow. Then call studio_action."),
         "parameters": {"type": "object", "properties": {
+            "task": {"type": "string", "description": "Concise task-sized menu: 'modeling', 'sculpting', 'uv', or 'export'"},
             "toolset": {"type": "string", "description": "One toolset from the overview, e.g. sculpt, topology, uv_bake"},
             "command": {"type": "string", "description": "Specific command's Python signature and usage"},
             "playbook": {"type": "string", "description": "Playbook name, or 'list' for available playbooks"},
@@ -60,6 +61,7 @@ HEAVY = {"voxel_remesh", "quad_remesh", "decimate", "sculpt_prepare", "sculpt_st
          "quad_remesh_op", "reproject_shrinkwrap_op", "render_configure_engine", "sim_add_cloth"}
 # UniRig and Pixal3D launch scripts in a subprocess: never waive their per-call approval.
 EXTERNAL_EXECUTION = {"auto_rig_unirig", "image_to_3d", "pixal3d_generate"}
+WRITES_FILE = {"export_model": "path", "bake_maps": "output_dir"}  # Command: the parameter naming where it writes.
 PLAYBOOKS = Path(__file__).with_name("studio_playbooks")
 
 
@@ -73,8 +75,32 @@ def only_reads(command: str) -> bool:
     return isinstance(command, str) and command in READ_ONLY
 
 
-def guide(toolset: str = "", command: str = "", playbook: str = ""):
+# A task names the toolsets it needs; its menu lists the commands registered in them.
+TASK_TOOLSETS = {
+    "modeling": ("modeling", "topology"),
+    "sculpting": ("sculpt",),
+    "uv": ("uv_bake",),
+    "export": ("export",),
+}
+
+
+def task_tool_menu(task: str) -> list[str] | None:
+    """The registered commands for a task, or None for a task not in TASK_TOOLSETS."""
+    toolsets = TASK_TOOLSETS.get(task.lower().strip())
+    if toolsets is None:
+        return None
+    return sorted(name for name, entry in _registry().items() if entry["toolset"] in toolsets)
+
+
+def guide(toolset: str = "", command: str = "", playbook: str = "", task: str = ""):
     from .tools import InputMistake, ToolResult
+    if task:
+        names = task_tool_menu(task)
+        if names is None:
+            raise InputMistake(f"Unknown task {task!r}. Tasks: {', '.join(TASK_TOOLSETS)}")
+        return ToolResult(f"Studio commands for {task}: {', '.join(names)}\n"
+                          "Read studio_guide(command=...) before calling one. For an operator outside "
+                          "these, inspect_api finds it; run_python does anything else.")
     if playbook:
         names = sorted(p.stem for p in PLAYBOOKS.glob("*.md"))
         if playbook == "list":
@@ -150,9 +176,13 @@ def _images(value):
 
 def action(command: str, params: dict, summary: str):
     """Dispatch a native handler with Loopcut's existing guardrails and audit trail."""
-    from . import cost_guard, live_file, op_notes, scene_diff, shape_key_guard, tools
+    from . import cost_guard, files, live_file, op_notes, scene_diff, shape_key_guard, tools
     if not isinstance(command, str) or command in BLOCKED:
         raise tools.InputMistake("This command is not exposed by studio_action; use Loopcut's native tools.")
+    # A file it writes is held to what write_file may write: nothing hidden, nothing of Loopcut's own.
+    key = WRITES_FILE.get(command)
+    if key and isinstance(params, dict) and params.get(key):
+        params = {**params, key: str(files.check(files.resolve(str(params[key]))))}
     registry = _registry()
     entry = registry.get(command)
     if entry is None:

@@ -9,7 +9,7 @@ Generated meshes look right from the generator's camera and wrong elsewhere: the
 ### 1. Save and measure
 
 - `checkpoint("before refine")`, so any step below can be undone with `rollback`.
-- `mesh_report(name)`: triangles, non-manifold edges, loose parts, flipped normals. `object_details(name)`: materials and the images they use.
+- `pixal3d_refine(object_name=...)` or `mesh_report(name)`: triangles, non-manifold edges, loose parts, flipped normals, minimum shell thickness and symmetry residual. `object_details(name)`: materials and the images they use.
 - `capture_views(objects=[name], views=["front","right","back","iso"], shading="material")`. Write down what is wrong in each view before changing anything.
 
 ### 2. Compare with the source picture
@@ -35,7 +35,7 @@ Generated meshes look right from the generator's camera and wrong elsewhere: the
 
 ### 6. Installed add-ons
 
-- The add-ons line names what is on. Many more are installed but off. `inspect_api(search="uv")`, `"retopology"`, `"pbr"`, `"decal"` or `"rig"` lists them, and `inspect_api(path="<module>")` turns one on and lists its operators.
+- The add-ons line names what is on. Many more are installed but off. `inspect_api(search="uv")`, `"retopology"`, `"pbr"`, `"decal"` or `"rig"` lists them, and `inspect_api(path="<module>")` says how to turn one on with `run_python`; turning one on runs its code, so the user approves it.
 - Call their operators from `run_python`. Modal tools that need the mouse (RetopoFlow, BoxCutter, the modal parts of HardOps) do not run from a script. Use their non-modal operators, or tell the user which one to click.
 
 ### 7. Check and hand over

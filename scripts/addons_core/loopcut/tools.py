@@ -16,8 +16,6 @@ from typing import Callable
 
 import bpy
 
-from . import open_file, result_store, scratch, studio
-
 MAX_OUTPUT_CHARS = 8000
 CAPTURE_WIDTH = 640  # Image tokens scale with pixels; 640 still shows shape, placement and contact.
 NAMES_LIMIT = 400    # Names get_scene_info lists when rows do not fit; past this, narrow the question.
@@ -66,6 +64,9 @@ class ToolResult:
     converted: str = ""  # image_to_3d done on a picture Loopcut made: the job that made it (agent._turned_into_3d).
     unapplied: str = ""  # A finished job whose outputs did not land (another file open): its id (cloud.apply_finished).
     input_mistake: bool = False  # Refused for the model's arguments (InputMistake): a plain card, the text behind its toggle.
+
+
+from . import open_file, result_store, scratch
 
 
 SCHEMAS = [  # Sent with every request: every word here is paid for on every step.
@@ -1458,6 +1459,8 @@ def set_extras(mode: str) -> ToolResult:
     return ToolResult(f'Saved: paid extras "{label}". The user can change it in Preferences.')
 
 
+from . import studio
+
 _DISPATCH = {
     "open_file": open_file.open_file,
     "run_python": run_python,
@@ -1539,11 +1542,15 @@ def execute(name: str, arguments_json: str) -> ToolResult:
         if not isinstance(arguments, dict):
             raise ValueError("arguments must be a JSON object")
     except ValueError as ex:
-        return ToolResult(f"Invalid tool arguments: {ex}", ok=False, plan_refused=name == "delegate", input_mistake=True)
+        from . import tool_repair
+        repair_msg = tool_repair.build_argument_repair_prompt(name, str(ex))
+        return ToolResult(f"Invalid tool arguments: {ex}\n\n{repair_msg}", ok=False, plan_refused=name == "delegate", input_mistake=True)
     try:
         inspect.signature(fn).bind(**arguments)
     except TypeError as ex:
-        return ToolResult(f"Bad arguments for {name}: {ex}", ok=False, plan_refused=name == "delegate", input_mistake=True)
+        from . import tool_repair
+        repair_msg = tool_repair.build_argument_repair_prompt(name, str(ex))
+        return ToolResult(f"Bad arguments for {name}: {ex}\n\n{repair_msg}", ok=False, plan_refused=name == "delegate", input_mistake=True)
     _undo_owed.append("")
     try:
         return fn(**arguments)

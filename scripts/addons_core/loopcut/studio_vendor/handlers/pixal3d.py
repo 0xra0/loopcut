@@ -162,3 +162,156 @@ def pixal3d_status(job_id, name=None, height=None, base_z=0.0):
         out["imported"] = job["imported"]
         out["next"] = "Look at it and fix what is wrong: studio_guide(playbook='refine_generated')"
     return out
+
+
+
+def _measure_pixal3d_flaws(mesh, dimensions) -> dict:
+    """Islands, non-manifold edges, shell thickness and X-mirror residual, all read from `mesh`.
+
+    min_thickness is the 5th percentile of inward ray hits from sampled vertices, or None when no
+    ray hit a surface (an open sheet has no thickness to measure).
+    """
+    import bmesh
+    import numpy as np
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
+
+    dims = [round(float(d), 4) for d in dimensions]
+    n_verts = len(mesh.vertices)
+    if n_verts == 0:
+        return {"islands": 0, "non_manifold_edges": 0, "min_thickness": None, "symmetry_residual": 0.0,
+                "bbox_dimensions": dims}
+    co = np.empty(n_verts * 3, dtype=np.float32)
+    mesh.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3)
+
+    parent = list(range(n_verts))
+
+    def find(i):
+        while parent[i] != i:
+            parent[i] = parent[parent[i]]
+            i = parent[i]
+        return i
+
+    edge_verts = np.empty(len(mesh.edges) * 2, dtype=np.int32)
+    mesh.edges.foreach_get("vertices", edge_verts)
+    for v1, v2 in edge_verts.reshape(-1, 2).tolist():
+        r1, r2 = find(v1), find(v2)
+        if r1 != r2:
+            parent[r1] = r2
+    islands = len({find(i) for i in range(n_verts)})
+
+    bm = bmesh.new()
+    try:
+        bm.from_mesh(mesh)
+        non_manifold = sum(1 for e in bm.edges if not e.is_manifold)
+    finally:
+        bm.free()
+
+    sample = np.linspace(0, n_verts - 1, min(100, n_verts), dtype=int)
+    mirrored = co[sample] * np.array([-1.0, 1.0, 1.0], dtype=np.float32)
+    symmetry_residual = float(np.mean(np.min(np.linalg.norm(co[None, :, :] - mirrored[:, None, :], axis=-1), axis=1)))
+
+    hits = []
+    if len(mesh.polygons):
+        bvh = BVHTree.FromPolygons(co.tolist(), [tuple(p.vertices) for p in mesh.polygons])
+        normals = np.empty(n_verts * 3, dtype=np.float32)
+        mesh.vertices.foreach_get("normal", normals)
+        normals = normals.reshape(-1, 3)
+        for idx in range(0, n_verts, max(1, n_verts // 100)):
+            inward = -Vector(normals[idx].tolist())
+            if inward.length_squared < 1e-12:
+                continue
+            inward.normalize()
+            loc, _normal, _index, dist = bvh.ray_cast(Vector(co[idx].tolist()) + inward * 1e-4, inward)
+            if loc is not None and dist > 1e-4:
+                hits.append(dist)
+
+    return {
+        "islands": islands,
+        "non_manifold_edges": non_manifold,
+        "min_thickness": round(float(np.percentile(hits, 5)), 5) if hits else None,
+        "symmetry_residual": round(symmetry_residual, 5),
+        "bbox_dimensions": dims,
+    }
+
+
+def _measure_evaluated(obj) -> dict:
+    """Measure the mesh as it renders, modifiers included."""
+    bpy.context.view_layer.update()
+    evaluated = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    try:
+        return _measure_pixal3d_flaws(evaluated.to_mesh(), obj.dimensions)
+    finally:
+        evaluated.to_mesh_clear()
+
+
+def _apply_refinement_stages(obj, target_symmetry: bool, min_thickness: float, quad_target: int) -> list[str]:
+    from .topology import quad_remesh
+    from .util import ops_context
+
+    stages = []
+    with ops_context(obj, mode="EDIT"):
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.delete_loose()
+        stages.append("delete_loose")
+        bpy.ops.mesh.select_all(action="SELECT")
+        bpy.ops.mesh.fill_holes(sides=4)
+        stages.append("fill_holes_up_to_4_sides")
+        if target_symmetry:
+            bpy.ops.mesh.select_all(action="SELECT")
+            bpy.ops.mesh.symmetrize(direction="NEGATIVE_X")
+            stages.append("symmetrize_minus_x_onto_plus_x")
+    if quad_target > 0:
+        quad_remesh(obj.name, target_faces=int(quad_target))
+        stages.append("quadriflow_remesh")
+    if min_thickness > 0:
+        mod = obj.modifiers.new(name="Pixal3D_Solidify", type="SOLIDIFY")
+        mod.thickness = float(min_thickness)
+        stages.append("solidify_modifier")
+    return stages
+
+
+@command("pixal3d_refine", "topology")
+def pixal3d_refine(object_name=None, target_symmetry=False, min_thickness=0.005, quad_target=0):
+    """Repair a generated mesh in stages and measure it before and after.
+
+    Deletes loose vertices and edges, fills holes of up to 4 sides, mirrors -X onto +X only when
+    target_symmetry, QuadriFlow-remeshes to quad_target faces when above 0 (destroys UVs), and adds a
+    Solidify modifier of min_thickness when above 0. object_name defaults to the active object.
+    The after numbers are measured on the evaluated mesh, modifiers included.
+    """
+    from .util import get_mesh
+
+    if object_name:
+        target = get_mesh(object_name)
+    else:
+        target = bpy.context.active_object
+        if target is None or target.type != "MESH":
+            raise CommandError("Name the mesh to refine: object_name, or make it the active object")
+
+    initial = _measure_evaluated(target)
+    stages = _apply_refinement_stages(target, bool(target_symmetry), float(min_thickness), int(quad_target))
+    final = _measure_evaluated(target)
+
+    checks = [
+        {"check": "no_non_manifold_edges", "passed": final["non_manifold_edges"] == 0,
+         "value": final["non_manifold_edges"]},
+        {"check": "islands_not_increased", "passed": final["islands"] <= initial["islands"],
+         "value": final["islands"]},
+    ]
+    if float(min_thickness) > 0:
+        thickness = final["min_thickness"]
+        checks.append({"check": "shell_thickness_at_least_min", "value": thickness,
+                       "passed": thickness is not None and thickness >= float(min_thickness) * 0.8})
+    if target_symmetry:
+        checks.append({"check": "symmetry_residual_not_increased", "value": final["symmetry_residual"],
+                       "passed": final["symmetry_residual"] <= initial["symmetry_residual"]})
+    return {
+        "object": target.name,
+        "initial_diagnostics": initial,
+        "final_diagnostics": final,
+        "stages_completed": stages,
+        "acceptance_passed": all(c["passed"] for c in checks),
+        "acceptance_checks": checks,
+    }
