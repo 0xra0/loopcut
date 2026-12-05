@@ -37,3 +37,21 @@ model_name `qwen4-35b-a3b`, 131072 context, vision section present).
 actually running.
 
 **check.sh last line**: see below.
+
+## Item: Qwen4 35B rejects `medium` reasoning effort — remapped the thinking modes
+
+The first live eval run failed with `HTTP 400: Unexpected reasoning effort medium. Supported
+efforts are xhigh, high, low and off.` — that list comes from the qwen4 chat template
+(`/mnt/ssd/Strata-data/packs/qwen4-ud-iq4_xs/tokenizer/chat_template.jinja:100`), not the server.
+The old Swift 1.5 template accepted `medium`, which `thinking.EFFORTS` mapped Balanced to.
+
+**Files changed**
+- `scripts/addons_core/loopcut/thinking.py` — `EFFORTS` is now `{"fast": "low", "balanced": "high",
+  "deep": "xhigh"}`; docstring explains why.
+- `loopcut/tests/test_local_ai_and_advanced_suite.py` — `test_item4_...` asserts the new mapping.
+
+**Caller**: `settings.py:1119` sends `thinking.reasoning_effort(prefs.thinking_profile)` as
+`reasoning_effort` on every STRATA-provider request, so every model call goes through this mapping.
+
+**Proof**: new eval run `/mnt/ssd/work/loopcut-local/runs/20261206-001148/` — red_sphere PASS
+(239 s, 10 steps), mesh_cleanup PASS (47 s, 2 steps); 2/2 passed, no HTTP 400.

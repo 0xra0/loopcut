@@ -68,8 +68,8 @@ class TestLocalAIIntegration(FakeBpyTest):
 
 
     def test_item4_thinking_mode_is_the_reasoning_effort_strata_reads(self):
-        self.assertEqual([thinking.reasoning_effort(p) for p in ("fast", "balanced", "deep")], ["low", "medium", "high"])
-        self.assertEqual(thinking.reasoning_effort("unknown"), "medium")
+        self.assertEqual([thinking.reasoning_effort(p) for p in ("fast", "balanced", "deep")], ["low", "high", "xhigh"])
+        self.assertEqual(thinking.reasoning_effort("unknown"), "high")
 
     def test_item6_and_item7_project_memory_and_context(self):
         scene = {}
