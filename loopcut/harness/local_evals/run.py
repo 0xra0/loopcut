@@ -1,7 +1,7 @@
 """Run the local eval tasks against a model on this computer (Strata by default), each in its own GUI Blender.
 
     python3 loopcut/harness/local_evals/run.py [task ...] [--label "what changed"] [--no-skills]
-                                               [--base-url http://127.0.0.1:8099/v1] [--model strata]
+                                               [--base-url http://127.0.0.1:8087/v1] [--model strata]
 
 Writes RUNS/<time>/: results.json (the format distill.py reads), summary.md, and per task its transcript,
 conversation, Blender log and output folder. summary.md compares the pass rate with the previous run.
@@ -50,7 +50,7 @@ def main():
     ap.add_argument("tasks", nargs="*", help=f"default: all of {', '.join(ids)}")
     ap.add_argument("--label", default="")
     ap.add_argument("--no-skills", action="store_true")
-    ap.add_argument("--base-url", default="http://127.0.0.1:8099/v1")
+    ap.add_argument("--base-url", default="http://127.0.0.1:8087/v1")
     ap.add_argument("--model", default="strata")
     ap.add_argument("--timeout", type=float, default=1200, help="seconds per task turn")
     ap.add_argument("--max-steps", type=int, default=40)

@@ -55,10 +55,10 @@ PROVIDERS = (
      "Antigravity CLI (agy) on this computer. Chat uses the local agy CLI session and models such as "
      "Claude Sonnet 4.6 (Thinking)."),
     # Appended, so the stored enum values of the rows above stay what they were. Strata's server ignores the model
-    # name and serves the model its run-*.sh started (port 8099 here; Strata's own default is 8080).
+    # name and serves the model its run-*.sh started (port 8087 here; Strata's own default is 8080).
     ("STRATA", "Strata (this computer)", config.STRATA_BASE_URL, config.STRATA_MODEL,
-     "Model requests stay on this computer: Swift 1.5 (Qwen3.8-Flash-Next) on Strata's engine. Start it with "
-     "/mnt/ssd/Strata/run-swift-abl-iq2_xs.sh, whose config turns on --vision so it can read viewport captures. Set LOOPCUT_SKILLS_DIR to a folder of skills to teach it this computer's work."),
+     "Model requests stay on this computer: Qwen4 35B A3B on Strata's engine. Start it with "
+     "/mnt/ssd/Strata/run-strata-qwen4.sh, whose config carries a vision section so it can read viewport captures. Set LOOPCUT_SKILLS_DIR to a folder of skills to teach it this computer's work."),
 )
 _BY_ID = {p[0]: p for p in PROVIDERS}
 _models: list[str] = []  # Filled by "Fetch models"; not saved.
@@ -879,7 +879,7 @@ def preferences():
     prefs = addon.preferences if addon else None
     if prefs is not None and getattr(prefs, "provider", None) == "LOOPCUT":
         if not account.signed_in() and not credentials.api_key(getattr(prefs, "base_url", "")):
-            # Local: Strata (Swift 1.5) on this computer needs no account or key.
+            # Local: Strata (Qwen4 35B) on this computer needs no account or key.
             prefs.provider = "STRATA"
             prefs.base_url = config.STRATA_BASE_URL
             prefs.model = config.STRATA_MODEL

@@ -14,9 +14,9 @@ Strata (or any OpenAI-compatible server on 127.0.0.1), taught by the skills in `
 ```sh
 # no model: are the checks sound?
 blender -b --factory-startup --python-exit-code 1 --python loopcut/harness/local_evals/selfcheck.py
-# Strata on :8099 must be up; Blender must not get ~/.local/bin on PATH (run.py strips it)
-python3 loopcut/harness/local_evals/run.py --label "IQ2_XS + skills v1"
-python3 loopcut/harness/local_evals/run.py --label "IQ2_XS, no skills" --no-skills   # what the skills are worth
+# Strata on :8087 must be up; Blender must not get ~/.local/bin on PATH (run.py strips it)
+python3 loopcut/harness/local_evals/run.py --label "Qwen4 35B + skills v1"
+python3 loopcut/harness/local_evals/run.py --label "Qwen4 35B, no skills" --no-skills   # what the skills are worth
 python3 loopcut/harness/local_evals/run.py longsword uv_unwrap                         # some tasks only
 ```
 

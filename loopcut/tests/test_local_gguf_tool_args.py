@@ -63,8 +63,8 @@ class LocalGGUFToolArgumentsTest(unittest.TestCase):
         with mock.patch.object(llm.urllib.request, 'urlopen', side_effect=refuse), \
              mock.patch.object(llm, '_wait', return_value=None):
             with self.assertRaises(llm.LLMError) as err:
-                llm._open(lambda: llm.urllib.request.Request('http://127.0.0.1:8099/v1/chat/completions'),
-                          'http://127.0.0.1:8099/v1', 1, lambda: False)
+                llm._open(lambda: llm.urllib.request.Request('http://127.0.0.1:8087/v1/chat/completions'),
+                          'http://127.0.0.1:8087/v1', 1, lambda: False)
         self.assertEqual(err.exception.code, llm.CONNECTION_LOST)
         self.assertIn('earlyoom', str(err.exception))
         self.assertIn('Try again', str(err.exception))

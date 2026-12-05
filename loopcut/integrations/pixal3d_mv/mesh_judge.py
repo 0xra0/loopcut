@@ -8,7 +8,7 @@ answers. Prints one JSON object: {"verdict": "pass"|"fail", "score": 0-10, "prob
 "backend": ..., "sheet": ...}; exit 0 when judged, 3 when no backend could judge.
 
 Backends (PA_JUDGE / --backends, in order):
-  strata  the local Strata server (STRATA_URL, default http://127.0.0.1:8099), only when it is up;
+  strata  the local Strata server (STRATA_URL, default http://127.0.0.1:8087), only when it is up;
           it cannot share the GPU with ComfyUI, so in a pipeline run it is normally down and skipped
   agy     Antigravity CLI, model PA_JUDGE_AGY_MODEL (default gemini-3.8-flash-high)
   codex   `codex exec -i`, when installed
@@ -130,7 +130,7 @@ def parse(text):
 
 
 def strata(prompt, image):
-    url = os.environ.get("STRATA_URL", "http://127.0.0.1:8099").rstrip("/")
+    url = os.environ.get("STRATA_URL", "http://127.0.0.1:8087").rstrip("/")
     try:
         urllib.request.urlopen(url + "/health", timeout=3).read()
     except OSError:

@@ -1,7 +1,7 @@
 """Native Strata provider support for Loopcut.
 
 Provides automatic localhost discovery, model selection, connection testing,
-and live backend status for the local Strata engine and Swift 1.5 checkpoints.
+and live backend status for the local Strata engine and Qwen4 35B checkpoints.
 """
 
 import json
@@ -15,10 +15,10 @@ from urllib.parse import urlparse
 
 from . import config
 
-STRATA_DEFAULT_PORT = 8099
+STRATA_DEFAULT_PORT = 8087
 STRATA_FALLBACK_PORT = 8080
-STRATA_RUNNER_CONFIG = Path("/mnt/ssd/Strata/strata-swift-abl-iq2_xs.json")
-STRATA_RUN_SCRIPT = Path("/mnt/ssd/Strata/run-swift-abl-iq2_xs.sh")
+STRATA_RUNNER_CONFIG = Path("/mnt/ssd/Strata-data/strata-qwen4-35b.json")
+STRATA_RUN_SCRIPT = Path("/mnt/ssd/Strata/run-strata-qwen4.sh")
 
 
 def is_port_open(host: str, port: int, timeout: float = 0.5) -> bool:
@@ -45,7 +45,7 @@ def get_local_runner_info() -> dict:
         "config_path": str(STRATA_RUNNER_CONFIG),
         "run_script_path": str(STRATA_RUN_SCRIPT),
         "run_script_exists": STRATA_RUN_SCRIPT.is_file(),
-        "model_name": "swift-1.5-abliterated-iq2_xs",
+        "model_name": "qwen4-35b-a3b",
         "backend": "hip",
         "vision_supported": True,
         "vram_reserve_mib": 3072,

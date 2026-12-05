@@ -48,12 +48,23 @@ class TestLocalAIIntegration(FakeBpyTest):
     def test_item1_strata_provider_discovery_and_status(self):
         # Discover localhost
         with mock.patch("socket.create_connection", side_effect=ConnectionRefusedError):
-            self.assertIsNone(strata.discover_localhost([8099]))
+            self.assertIsNone(strata.discover_localhost([8087]))
 
         # Local runner info
         info = strata.get_local_runner_info()
         self.assertIn("model_name", info)
         self.assertIn("backend", info)
+
+    def test_item1b_strata_runner_info_reads_the_qwen4_config(self):
+        """The runner info reads this computer's Qwen4 35B config (run-strata-qwen4.sh serves it on 8087)."""
+        info = strata.get_local_runner_info()
+        self.assertTrue(info["installed"], f"missing config at {strata.STRATA_RUNNER_CONFIG}")
+        self.assertEqual(info["model_name"], "qwen4-35b-a3b")
+        self.assertEqual(info["max_context"], 131072)
+        self.assertEqual(info["port"], strata.STRATA_DEFAULT_PORT)
+        self.assertEqual(strata.STRATA_RUN_SCRIPT, Path("/mnt/ssd/Strata/run-strata-qwen4.sh"))
+        self.assertTrue(info["run_script_exists"])
+        self.assertTrue(info["vision_supported"], "the qwen4 config carries a vision section")
 
 
     def test_item4_thinking_mode_is_the_reasoning_effort_strata_reads(self):

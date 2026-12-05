@@ -25,7 +25,7 @@
   <a href="https://github.com/0xra0/loopcut/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/0xra0/loopcut?style=flat-square&color=4a95a3&label=release"></a>
   <img alt="Blender 5.2.2 LTS" src="https://img.shields.io/badge/Blender-5.2.2%20LTS-4a95a3?style=flat-square">
   <img alt="Platforms: Linux | macOS | Windows" src="https://img.shields.io/badge/platforms-Linux%20%7C%20macOS%20%7C%20Windows-2a2a2e?style=flat-square">
-  <img alt="Default Local AI: Strata Swift 1.5" src="https://img.shields.io/badge/local%20AI-Strata%20Swift%201.5-brightgreen?style=flat-square">
+  <img alt="Default Local AI: Strata Qwen4 35B" src="https://img.shields.io/badge/local%20AI-Strata%20Qwen4%2035B-brightgreen?style=flat-square">
   <img alt="Privacy: Local First" src="https://img.shields.io/badge/privacy-local%20first-blue?style=flat-square">
   <a href="LICENSE"><img alt="License: GPL-3.0-or-later" src="https://img.shields.io/badge/license-GPL--3.0--or--later-2a2a2e?style=flat-square"></a>
 </p>
@@ -54,8 +54,8 @@ Loopcut integrates a specialized autonomous AI agent directly into Blender 5.2. 
 
 This fork enhances the upstream Loopcut release with offline local intelligence, advanced studio toolsets, privacy protections, and dedicated Linux build improvements:
 
-### 1. Local AI by Default (Strata Swift 1.5)
-- **Zero Cloud Dependence**: Configured out of the box to communicate with **Strata** (Swift 1.5 on Strata's engine at `127.0.0.1:8099`) as the primary provider and fallback.
+### 1. Local AI by Default (Strata Qwen4 35B)
+- **Zero Cloud Dependence**: Configured out of the box to communicate with **Strata** (Qwen4 35B A3B on Strata's engine at `127.0.0.1:8087`) as the primary provider and fallback.
 - **Thinking Mode Selector**: Switch between **Fast** (low reasoning effort), **Balanced** (medium reasoning effort), and **Deep** (high reasoning effort) directly from the N-panel.
 - **Non-blocking Health Check**: Added a *Test Strata* button and real-time status reporting that will never hang or block Blender's UI thread during drawing.
 
@@ -143,7 +143,7 @@ cd loopcut
 
 ### 2. Configure Your AI Engine
 In the Loopcut panel header or under *Preferences › Add-ons › Loopcut*:
-- **Local Strata (Default)**: Ensure Strata is running on port 8099 (`http://127.0.0.1:8099/v1`). Click **Test Strata** to verify connectivity. Select your preferred Thinking Mode (*Fast*, *Balanced*, or *Deep*).
+- **Local Strata (Default)**: Ensure Strata is running on port 8087 (`http://127.0.0.1:8087/v1`). Click **Test Strata** to verify connectivity. Select your preferred Thinking Mode (*Fast*, *Balanced*, or *Deep*).
 - **Antigravity CLI (AGY)**: Select the AGY provider to route commands through your local Antigravity installation.
 - **Custom / Cloud Models**: You can also enter an API key for Anthropic (Claude 3.5 Sonnet / Opus) or any OpenAI-compatible endpoint (Ollama, LM Studio, vLLM, OpenRouter).
 
@@ -204,8 +204,8 @@ Loopcut includes a benchmark harness under `loopcut/harness/local_evals/` design
 # Verify all task evaluations against ground-truth references (no model needed; ~5s)
 ./build-full-glogfix/bin/blender -b --factory-startup --python-exit-code 1 --python loopcut/harness/local_evals/selfcheck.py
 
-# Evaluate a local model on port 8099
-python3 loopcut/harness/local_evals/run.py --label "Strata Swift 1.5 + skills"
+# Evaluate a local model on port 8087
+python3 loopcut/harness/local_evals/run.py --label "Strata Qwen4 35B + skills"
 
 # Evaluate specific tasks
 python3 loopcut/harness/local_evals/run.py longsword uv_unwrap

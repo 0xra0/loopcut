@@ -433,15 +433,15 @@ class SettingsTest(unittest.TestCase):
         self.assertEqual([item[0] for item in items], order)
 
     def test_strata_preset_runs_on_this_computer_without_a_key(self):
-        self.assertEqual(self.settings._BY_ID["STRATA"][1:4], ("Strata (this computer)", "http://127.0.0.1:8099/v1", "strata"))
+        self.assertEqual(self.settings._BY_ID["STRATA"][1:4], ("Strata (this computer)", "http://127.0.0.1:8087/v1", "strata"))
         self.prefs.provider = "STRATA"
         self.settings._provider_changed(self.prefs, None)
-        self.assertEqual((self.prefs.base_url, self.prefs.model), ("http://127.0.0.1:8099/v1", "strata"))
+        self.assertEqual((self.prefs.base_url, self.prefs.model), ("http://127.0.0.1:8087/v1", "strata"))
         with patch.object(self.settings, "preferences", return_value=self.prefs), \
                 patch.object(self.settings.credentials, "api_key", return_value=""):
             found = self.settings.values()
         self.assertEqual((found["LOOPCUT_BASE_URL"], found["LOOPCUT_MODEL"], found["LOOPCUT_API_KEY"]),
-                         ("http://127.0.0.1:8099/v1", "strata", "local"))
+                         ("http://127.0.0.1:8087/v1", "strata", "local"))
 
     def test_agy_preset(self):
         by_id = self.settings._BY_ID
