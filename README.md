@@ -88,24 +88,29 @@ This fork enhances the upstream Loopcut release with offline local intelligence,
 ## Quick Start & Installation
 
 ### Option A: Download GitHub Release
-Pre-packaged release builds are available on the [Releases page](https://github.com/0xra0/loopcut/releases):
+Pre-packaged release assets are available on the [Releases page](https://github.com/0xra0/loopcut/releases) (latest: `v0.2.23-local-ai`):
 
-| Platform | Package | Notes |
-|---|---|---|
-| **Linux (x86_64)** | `loopcut-linux-x86_64.tar.gz` | Includes standalone Blender GUI binary with local AI enhancements. |
-| **Linux Patches & Scripts** | `build-loopcut.sh`, `fix-loopcut-glog-v2.sh` | Turn-key scripts for building from source on any modern distribution. |
+| Asset | Notes |
+|---|---|
+| `loopcut-addon-v0.2.23-local-ai.zip` | Standalone Loopcut add-on package ready to install into an existing Blender 5.2. |
+| `loopcut-v0.2.22-to-v0.2.23.patch` | Unified patch of everything changed since the previous release. |
+| `build-loopcut.sh`, `fix-loopcut-glog-v2.sh` | Turn-key scripts for building from source on any modern distribution.
 
 ### Option B: Building from Source (Linux)
 
 Use the included `build-loopcut.sh` script to configure and compile in isolated directories:
 
 ```bash
-# 1. Clone the repository
-git clone https://github.com/0xra0/loopcut.git
+# 1. Clone the repository and point LFS at the upstream server
+#    (GitHub forks do not copy LFS objects; Blender's own server has them)
+git clone --recurse-submodules https://github.com/0xra0/loopcut.git
 cd loopcut
+GIT_LFS_SKIP_SMUDGE=1 git reset --hard HEAD
+git lfs pull --exclude="tests/files/*"   # datafiles, icons, startup.blend; ~30 MB
 
-# 2. Build full GUI Blender (adjust -j for CPU cores)
-./build-loopcut.sh --full -j $(nproc)
+# 2. Build full GUI Blender (each compile job wants ~1.5-2 GB RAM;
+#    use a lower -j when a local model server is holding memory)
+./build-loopcut.sh --full -j 4
 
 # 3. Test built executable
 ./build-full-glogfix/bin/blender --version
